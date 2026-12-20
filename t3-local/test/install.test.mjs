@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, describe, it } from "node:test";
@@ -110,5 +110,53 @@ describe("t3-local/install.sh", () => {
     const again = install(home);
     assert.equal(again.status, 0, again.output);
     assert.match(again.output, new RegExp(`linked 0 skills into ${esc(gemini)} \\(${SKILLS.length - 1} already linked, 1 kept\\)`));
+  });
+
+  it("links docs next to skills globally so relative ../../docs links resolve lexically", () => {
+    const home = tempHome();
+    const run = install(home);
+    assert.equal(run.status, 0, run.output);
+    for (const parent of [".claude", ".agents", ".gemini/config"]) {
+      const docsLink = join(home, parent, "docs");
+      assert.ok(lstatSync(docsLink).isSymbolicLink(), `${docsLink} should be a symlink`);
+      const t3Adapter = join(home, parent, "skills/poteto-mode", "../../docs/harness/t3.md");
+      const claudeAdapter = join(home, parent, "skills/poteto-mode", "../../docs/harness/claude-code.md");
+      const guide = join(home, parent, "skills/poteto-help", "../../docs/guide/01-setup.md");
+      assert.match(readFileSync(t3Adapter, "utf8"), /`t3-local\/install\.sh`/);
+      assert.match(readFileSync(claudeAdapter, "utf8"), /# pstack in Claude Code/);
+      assert.ok(existsSync(guide));
+    }
+    const again = install(home);
+    assert.equal(again.status, 0, again.output);
+    assert.match(again.output, /docs already linked/);
+  });
+
+  it("links docs next to skills with --project without adding .gemini", () => {
+    const home = tempHome();
+    const project = tempHome();
+    const run = install(home, "--project", project);
+    assert.equal(run.status, 0, run.output);
+    for (const parent of [".claude", ".agents"]) {
+      assert.ok(lstatSync(join(project, parent, "docs")).isSymbolicLink());
+      const t3Adapter = join(project, parent, "skills/poteto-mode", "../../docs/harness/t3.md");
+      assert.match(readFileSync(t3Adapter, "utf8"), /`t3-local\/install\.sh`/);
+    }
+    assert.ok(!existsSync(join(project, ".gemini")));
+  });
+
+  it("keeps a pre-existing docs directory or foreign docs symlink untouched", () => {
+    const home = tempHome();
+    mkdirSync(join(home, ".claude/docs"), { recursive: true });
+    writeFileSync(join(home, ".claude/docs/mine.md"), "mine\n");
+    mkdirSync(join(home, ".agents"), { recursive: true });
+    symlinkSync("/elsewhere/docs", join(home, ".agents/docs"));
+    const run = install(home);
+    assert.equal(run.status, 0, run.output);
+    assert.match(run.output, /keep docs \(.*\/\.claude\/docs exists and is not a link\)/);
+    assert.match(run.output, /keep docs \(.*\/\.agents\/docs is a link to \/elsewhere\/docs\)/);
+    assert.ok(!lstatSync(join(home, ".claude/docs")).isSymbolicLink());
+    assert.equal(readFileSync(join(home, ".claude/docs/mine.md"), "utf8"), "mine\n");
+    assert.equal(readlinkSync(join(home, ".agents/docs")), "/elsewhere/docs");
+    assert.ok(lstatSync(join(home, ".gemini/config/docs")).isSymbolicLink());
   });
 });
