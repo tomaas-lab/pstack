@@ -27,13 +27,14 @@ pstack/t3-local/install.sh --dry-run
 pstack/t3-local/install.sh
 ```
 
-`t3-local/install.sh` links each skill folder of `harness/pstack/t3/skills` into `~/.claude/skills` (Claude Code sessions), `~/.agents/skills` (Codex sessions) and `~/.gemini/config/skills` (Antigravity sessions: Antigravity does not read `~/.agents/skills`, and T3 links its per-session Gemini dir's `config/skills` to `~/.gemini/config/skills`). `--project <dir>` installs into the project's `.claude/skills` and `.agents/skills` instead; Antigravity reads a project's `.agents/skills`, so a project needs no third folder. `--dry-run` prints what it would do. An entry that already has a skill's name is kept and reported as `keep <name> (...)`, unless it is this checkout's own link. Rerunning it is safe.
+`t3-local/install.sh` links each skill folder of `harness/pstack/t3/skills` into `~/.claude/skills` (Claude Code sessions), `~/.agents/skills` (Codex sessions) and `~/.gemini/config/skills` (Antigravity sessions: Antigravity does not read `~/.agents/skills`, and T3 links its per-session Gemini dir's `config/skills` to `~/.gemini/config/skills`), and links `harness/pstack/t3/docs` to `docs` next to each skills folder so relative `../../docs/...` links inside linked skills resolve lexically. `--project <dir>` installs into the project's `.claude/` and `.agents/` instead; Antigravity reads a project's `.agents/skills`, so a project needs no third folder. `--dry-run` prints what it would do. An entry that already has a skill's name or `docs` is kept and reported as `keep <name> (...)`, unless it is this checkout's own link. Rerunning it is safe.
 
 To remove the links again, delete only the ones that point into this checkout. From the folder that holds the clone:
 
 ```bash
-root="$(cd pstack && pwd -P)/harness/pstack/t3/skills/"
-for l in ~/.claude/skills/* ~/.agents/skills/* ~/.gemini/config/skills/*; do
+root="$(cd pstack && pwd -P)/harness/pstack/t3/"
+for l in ~/.claude/skills/* ~/.agents/skills/* ~/.gemini/config/skills/* \
+         ~/.claude/docs ~/.agents/docs ~/.gemini/config/docs; do
   [[ -L "$l" && "$(readlink "$l")" == "$root"* ]] && rm "$l"
 done
 ```

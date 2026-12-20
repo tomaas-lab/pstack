@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Links the pstack skills from harness/pstack/t3/skills into the folders T3 Code's sessions read:
-# ~/.claude/skills (Claude Code), ~/.agents/skills (Codex) and ~/.gemini/config/skills (Antigravity, which does not
-# read ~/.agents/skills), or a project's .claude/skills and .agents/skills (Antigravity reads a project's .agents/skills).
-# An entry that already has a skill's name is kept and reported, unless it is this checkout's own link.
+# Links the pstack skills from harness/pstack/t3/skills and harness/pstack/t3/docs next to them
+# into the folders T3 Code's sessions read: ~/.claude (Claude Code), ~/.agents (Codex) and
+# ~/.gemini/config (Antigravity, which does not read ~/.agents/skills), or a project's .claude
+# and .agents (Antigravity reads a project's .agents/skills).
+# An entry that already has a skill's name or docs is kept and reported, unless it is this checkout's own link.
 set -euo pipefail
 
 usage() {
@@ -12,6 +13,7 @@ usage() {
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 SOURCE="$ROOT/harness/pstack/t3/skills"
+DOCS="$ROOT/harness/pstack/t3/docs"
 base="$HOME"
 project=0
 dry_run=0
@@ -29,7 +31,7 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-if [[ ! -f "$SOURCE/poteto-mode/SKILL.md" ]]; then
+if [[ ! -f "$SOURCE/poteto-mode/SKILL.md" || ! -f "$DOCS/harness/t3.md" ]]; then
   printf 'no generated tree at %s: run node scripts/generate-pstack-t3-tree.mjs --overlay t3-local\n' "$SOURCE" >&2
   exit 66
 fi
@@ -75,6 +77,23 @@ for target in "${targets[@]}"; do
   done
   verb="linked"
   [[ "$dry_run" -eq 1 ]] && verb="would link"
-  printf '%s %d skills into %s (%d already linked, %d kept)\n' "$verb" "$linked" "$target" "$current" "$kept"
+  docs_entry="$(dirname "$target")/docs"
+  if [[ -L "$docs_entry" ]]; then
+    if [[ "$(readlink "$docs_entry")" == "$DOCS" ]]; then
+      docs_state="already linked"
+    else
+      printf 'keep docs (%s is a link to %s)\n' "$docs_entry" "$(readlink "$docs_entry")"
+      docs_state="kept"
+    fi
+  elif [[ -e "$docs_entry" ]]; then
+    printf 'keep docs (%s exists and is not a link)\n' "$docs_entry"
+    docs_state="kept"
+  elif run ln -s "$DOCS" "$docs_entry"; then
+    docs_state="$verb"
+  else
+    status=1
+    docs_state="failed"
+  fi
+  printf '%s %d skills into %s (%d already linked, %d kept), docs %s\n' "$verb" "$linked" "$target" "$current" "$kept" "$docs_state"
 done
 exit "$status"
