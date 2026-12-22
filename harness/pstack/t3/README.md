@@ -40,7 +40,7 @@ two steps:
 
 new here? the [pstack guide](./docs/guide/README.md) walks you through a first real task, from setup and prompting through verification and overnight runs. stuck, or unsure which skill fits? ask [`/poteto-help`](./skills/poteto-help/SKILL.md).
 
-that's it. the other skills are situational, and the mode skill uses them for you as needed. out of the box, code delegates (feature, refactoring, bug fix, perf, hillclimb), prose, and judgment go to opus 5.6 at xhigh, and no role runs above xhigh. outside a review panel, fable 5.2 runs only when you name it or after two opus 5.6 runs of the same brief fail. the default panel is fable 5.2 / opus 5.6 / gemini 4 neon. [`/setup-pstack`](./skills/setup-pstack/SKILL.md) changes any of it.
+that's it. the other skills are situational, and the mode skill uses them for you as needed. out of the box, code delegates (feature, refactoring, bug fix, perf, hillclimb) and swarm workers go to astra 6.3 at medium fast (`gpt-6.3-astra-medium-fast`), and prose, judgment, and reviewer roles go to opus 5.6 at high (`claude-opus-5-6-high-fast`). no role runs above xhigh. outside a review panel, fable 5.2 runs only when you name it or after two astra 6.3 or opus 5.6 runs of the same brief fail. the default panel is fable 5.2 / opus 5.6 / gemini 4 neon (or `codex/gpt-6.3-astra` in t3). [`/setup-pstack`](./skills/setup-pstack/SKILL.md) changes any of it.
 
 ## usage
 

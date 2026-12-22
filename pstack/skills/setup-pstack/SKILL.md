@@ -31,11 +31,11 @@ Every other value is the user's choice and stays, including an old slug in any o
 
 **(a) Ask for a budget.** Prefer AskQuestion over free text. Offer these three options with these exact labels, and name the current budget when the rule records one. With no rule, say that `large` matches the skill defaults.
 
-- `large — xhigh reasoning`
-- `medium — high reasoning`
-- `small — medium reasoning`
+- `large — skill defaults (Astra medium, Opus high)`
+- `medium — one step lower (Astra low, Opus medium)`
+- `small — two steps lower (Astra low, Opus low)`
 
-**(b) Apply it.** Build the working table from the skill defaults, and on a re-run keep any role you changed by family, list, or alias (`inherit-parent`, `auto`). Families are the ones Phase A of the **arena** skill defines, so Fable is its own family. Each role has a target effort, which is its default's effort moved by the budget. `large` keeps it, `medium` lowers it one step, and `small` lowers it two steps, on the ladder `xhigh` > `high` > `medium` > `low`. No role runs above `xhigh`, and a target at the bottom of the ladder stays there. Most defaults are at `xhigh`, and each budget label names where those land. Set the effort token of every real slug in the role, panel entries included, to the role's target. The effort token is the last token, or the one before a trailing `fast`. If the result is not a detected slug, use the same family's detected slug with the highest effort at or below the target, else mark the role as needing a choice. `inherit-parent` and `auto` do not change. So `medium` turns `claude-opus-5-6-xhigh-fast` into `claude-opus-5-6-high-fast` and `claude-opus-5-6-high-fast` into `claude-opus-5-6-medium-fast`, and `small` turns them into `claude-opus-5-6-medium-fast` and `claude-opus-5-6-low-fast`. Opus 5.6 always runs its `-fast` slug, so every Opus 5.6 value ends in `-fast`. Fable 5.2 and Gemini have no fast slug, so never write one. Gemini 4 Neon slugs run from `low` to `xhigh` with no `max` or `fast` slug, so its seat runs at `gemini-4-neon-xhigh`, its top slug. A Gemini 4 Neon entry in a panel role takes its own target, `xhigh` moved by the budget, so `large` keeps `gemini-4-neon-xhigh`, `medium` writes `gemini-4-neon-high`, and `small` writes `gemini-4-neon-medium`.
+**(b) Apply it.** Build the working table from the skill defaults, and on a re-run keep any role you changed by family, list, or alias (`inherit-parent`, `auto`). Families are the ones Phase A of the **arena** skill defines, so Fable is its own family. Each role has a target effort, which is its default's effort moved by the budget. `large` keeps it (matching the skill defaults: `medium` for Astra coding roles and `high` for Opus reviewer roles), `medium` lowers it one step, and `small` lowers it two steps, on the ladder `xhigh` > `high` > `medium` > `low`. No role runs above `xhigh`, and a target at the bottom of the ladder stays there. Set the effort token of every real slug in the role, panel entries included, to the role's target. The effort token is the last token, or the one before a trailing `fast`. If the result is not a detected slug, use the same family's detected slug with the highest effort at or below the target, else mark the role as needing a choice. `inherit-parent` and `auto` do not change. So `medium` turns `gpt-6.3-astra-medium-fast` into `gpt-6.3-astra-low-fast` and `claude-opus-5-6-high-fast` into `claude-opus-5-6-medium-fast`, and `small` turns them into `gpt-6.3-astra-low-fast` and `claude-opus-5-6-low-fast`. Astra 6.3 and Opus 5.6 always run their `-fast` slugs, so every Astra 6.3 and Opus 5.6 value ends in `-fast`. Fable 5.2 and Gemini have no fast slug, so never write one. Gemini 4 Neon slugs run from `low` to `xhigh` with no `max` or `fast` slug, so its seat runs at `gemini-4-neon-xhigh`, its top slug. A Gemini 4 Neon entry in a panel role takes its own target, `xhigh` moved by the budget, so `large` keeps `gemini-4-neon-xhigh`, `medium` writes `gemini-4-neon-high`, and `small` writes `gemini-4-neon-medium`.
 
 **(c) Show the roles and confirm.** Show every role with its model, marking any real slug not in the detected set as needing a choice. Also list each line step 2 dropped. Ask whether to accept as-is or change specific roles, offering the detected models at `xhigh` or below plus `inherit-parent` and `auto` (both mean: this role runs on the parent chat model, which is how Auto users stay on Auto) as the options. Prefer AskQuestion over free text. For panel roles (arena runners, interrogate reviewers) the value is a list, and one subagent runs per entry, alias entries included, so the list length sets the count. `arena cross-judge pool` is also a list, but Arena runs one judge. It tries only values from a vendor other than the parent's, in list order, so order it by preference. Fable and the other Claude models are one vendor. An `inherit-parent` or `auto` value never judges. `swarm workers` is the default model for every worker unless a race or comparison assigns another model per arm.
 
@@ -55,15 +55,15 @@ alwaysApply: true
 # pstack model configuration. One line per role. Delete a line to fall back to the skill default.
 # `inherit-parent` or `auto` as a value: the role runs on the parent chat model (omit Task `model` and spawn `generalPurpose`). Alias entries in a panel list still count toward its fan-out.
 # defaults: 3
-# budget: large (xhigh)
-feature, refactoring: claude-opus-5-6-xhigh-fast
-bug-fix: claude-opus-5-6-xhigh-fast
-perf-issue: claude-opus-5-6-xhigh-fast
-hillclimb: claude-opus-5-6-xhigh-fast
-judgment and prose: claude-opus-5-6-xhigh-fast
+# budget: large (defaults)
+feature, refactoring: gpt-6.3-astra-medium-fast
+bug-fix: gpt-6.3-astra-medium-fast
+perf-issue: gpt-6.3-astra-medium-fast
+hillclimb: gpt-6.3-astra-medium-fast
+judgment and prose: claude-opus-5-6-high-fast
 arena runners: claude-fable-5-2-high, claude-opus-5-6-high-fast, gemini-4-neon-xhigh
 arena cross-judge pool: claude-opus-5-6-high-fast, gemini-4-neon-xhigh
-swarm workers: claude-opus-5-6-high-fast
+swarm workers: gpt-6.3-astra-medium-fast
 interrogate reviewers: claude-fable-5-2-high, claude-opus-5-6-high-fast, gemini-4-neon-xhigh
 ```
 
