@@ -1,12 +1,12 @@
-# pstack for T3 Code (tomaas/pstack)
+# pstack for T3 Code (@tomaas/pstack)
 
-This repository is a fork of [cursor/plugins](https://github.com/cursor/plugins). It installs [pstack](https://github.com/cursor/plugins/tree/main/pstack) by poteto into T3 Code. T3 Code runs Claude Code and Codex sessions, so the T3 layer reuses upstream's Claude Code adapter and covers only what T3 adds: threads and worktrees, `delegate_task`, PR watching, schedules, thread memory, previews and devices. It replaces tomaas/p3-stack.
+This repository, [@tomaas/pstack](https://source.tanstack.com/@tomaas/pstack) on TanStack Source, is a fork of [cursor/plugins](https://github.com/cursor/plugins). It installs [pstack](https://github.com/cursor/plugins/tree/main/pstack) by poteto into T3 Code. T3 Code runs Claude Code and Codex sessions, so the T3 layer reuses upstream's Claude Code adapter and covers only what T3 adds: threads and worktrees, `delegate_task`, PR watching, schedules, thread memory, previews and devices. It replaces tomaas/p3-stack.
 
 The skills keep upstream's names and text: `/poteto-mode`, `/poteto-help`, `/setup-pstack`, `poteto-agent`, `comment-sicko`.
 
 ## Layout
 
-The branch has two parts. The first is in upstream's own shape and could go to cursor/plugins as a PR. The second is this fork's alone, and never goes upstream.
+The fork has two parts. The first is in upstream's own shape and could go to cursor/plugins as a PR. The second is this fork's alone, and never goes upstream.
 
 | Path | Part | What it is |
 | --- | --- | --- |
@@ -16,13 +16,14 @@ The branch has two parts. The first is in upstream's own shape and could go to c
 | `t3-local/patches/` | this fork | Local changes, applied to the generated tree only. |
 | `t3-local/extra/` | this fork | Skills from other cursor/plugins plugins that pstack calls, vendored verbatim. |
 | `t3-local/install.sh`, `t3-local/check`, `t3-local/test/` | this fork | The installer and the checks. |
+| `.source/workflows/ci.ts` | this fork | CI on TanStack Source, with the steps of `.github/workflows/validate-plugins.yml` plus the installer tests. |
 
 Every other file is upstream's. Never edit one here: put a local change in `t3-local/patches`. `t3-local/check` fails when the branch changes a file outside the T3 layer.
 
 ## Install
 
 ```bash
-git clone -b t3 https://github.com/tomaas/pstack.git pstack
+git clone https://source.tanstack.com/@tomaas/pstack.git pstack
 pstack/t3-local/install.sh --dry-run
 pstack/t3-local/install.sh
 ```
@@ -47,11 +48,11 @@ Then run `/setup-pstack` once. In T3 it writes `~/.claude/rules/pstack-models.md
 
 ## Sync with upstream
 
-1. Merge cursor/plugins `main` into this fork's `main`: GitHub's "Sync fork" button, or `git fetch upstream && git merge upstream/main` with `upstream` set to cursor/plugins.
-2. On `t3`: `git fetch origin && git merge origin/main`.
+1. Once per clone: `git remote add upstream https://github.com/cursor/plugins.git`.
+2. Merge upstream into a new branch: `git fetch origin && git fetch upstream && git switch --no-track -c sync/<version> origin/main && git merge upstream/main`.
 3. `node scripts/generate-pstack-harness-trees.mjs && node scripts/generate-pstack-t3-tree.mjs --overlay t3-local`. A failure names what to fix: a patch whose context changed upstream, or a new Cursor name that needs a row in `pstack/docs/harness/t3.md`. Rework the patch or add the row, never an upstream file.
-4. Refresh the extras (see Extras), then `t3-local/check`. It checks both trees, that only T3 layer files differ from `origin/main` (set `UPSTREAM_REF` for another ref), and runs the tests.
-5. Commit the regenerated trees.
+4. Refresh the extras (see Extras), then `t3-local/check`. It checks both trees, that the branch's own commits change only T3 layer files, and runs the tests. It compares with `origin/main` and leaves out the commits of `upstream/main` (set `BASE_REF` or `UPSTREAM_REF` for another ref).
+5. Commit the regenerated trees, then `git push -u origin HEAD` and `src pr create --fill`. Merge the PR with a merge commit, never a squash: the next sync needs upstream's history.
 
 ## Patches
 
@@ -61,7 +62,7 @@ Each patch is a header saying why, then a unified diff of one tree source, with 
 | --- | --- | --- |
 | `01-reflect-copy-linked-skill.patch` | `skills/reflect/SKILL.md` | The install links skills into this checkout, so editing a skill through its link changes the shared checkout. The patch replaces upstream's last paragraph with the safe steps to copy a linked skill out before editing it, and keeps upstream's rule against editing a skill under `plugins/cache/`. |
 | `02-statechart-render-absolute-path.patch` | `skills/statechart/references/render.md` | T3 shows an image in the thread only when the reply embeds it by absolute path. |
-| `03-t3-adapter-local-install.patch` | `docs/harness/t3.md` | The upstream adapter names a generic install and skips `/deslop` when no deslop skill is listed. This fork names `t3-local/install.sh` and the bundled deslop. |
+| `03-t3-adapter-local-install.patch` | `docs/harness/t3.md` | The upstream adapter names a generic install and skips `/deslop` when no deslop skill is listed. This fork names `t3-local/install.sh` and the bundled deslop, and says when to use `src` in place of `gh`. |
 
 ## Extras
 
