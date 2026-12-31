@@ -1,25 +1,48 @@
 #!/usr/bin/env bash
-# Checks this fork's t3 branch: both pstack trees are fresh, the branch changes only the T3 layer, and the tests pass.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-UPSTREAM_REF="${UPSTREAM_REF:-origin/main}"
+BASE_REF="${BASE_REF:-origin/main}"
+UPSTREAM_REF="${UPSTREAM_REF:-upstream/main}"
 cd "$ROOT"
 
 node scripts/generate-pstack-harness-trees.mjs --check
 node scripts/generate-pstack-t3-tree.mjs --check --overlay t3-local
 
-if ! git rev-parse --verify --quiet "$UPSTREAM_REF^{commit}" >/dev/null; then
-  printf 'FAIL no %s ref: fetch it, or set UPSTREAM_REF to the cursor/plugins main you synced\n' "$UPSTREAM_REF"
+if ! git rev-parse --verify --quiet "$BASE_REF^{commit}" >/dev/null; then
+  printf "FAIL no %s ref: fetch it, or set BASE_REF to this fork's main\n" "$BASE_REF"
   exit 1
 fi
-# Paths the T3 layer may add or change. Everything else, every other pstack/ file included, stays upstream's.
-allowed='^(pstack/docs/harness/t3\.md|scripts/generate-pstack-t3-tree\.mjs|scripts/generate-pstack-harness-trees\.mjs|scripts/test/.*|harness/pstack/.*|t3-local/.*|\.github/workflows/validate-plugins\.yml)$'
-changed="$( (git diff --name-only "$UPSTREAM_REF"...HEAD; git status --porcelain --untracked-files=all | cut -c4-) | sort -u | grep -Ev "$allowed" || true)"
+if ! git merge-base "$BASE_REF" HEAD >/dev/null 2>&1; then
+  printf 'FAIL %s has no common ancestor with HEAD\n' "$BASE_REF"
+  exit 1
+fi
+
+own=("$BASE_REF..HEAD")
+if git rev-parse --verify --quiet "$UPSTREAM_REF^{commit}" >/dev/null; then
+  own+=("^$UPSTREAM_REF")
+fi
+
+allowed='^(pstack/docs/harness/t3\.md|scripts/generate-pstack-t3-tree\.mjs|scripts/generate-pstack-harness-trees\.mjs|scripts/test/.*|harness/pstack/.*|t3-local/.*|\.github/workflows/validate-plugins\.yml|\.source/workflows/.*)$'
+branch_diff="$(git diff --name-only "$BASE_REF"...HEAD)"
+own_files="$(git log --no-merges --format= --name-only "${own[@]}")"
+merge_commits="$(git rev-list --merges "${own[@]}")"
+if [[ -n "$merge_commits" ]]; then
+  while IFS= read -r merge_commit; do
+    merge_edits="$(git diff-tree --no-commit-id -r --name-only -c "$merge_commit")"
+    if [[ -n "$merge_edits" ]]; then
+      own_files="${own_files}"$'\n'"${merge_edits}"
+    fi
+  done <<< "$merge_commits"
+fi
+committed="$(comm -12 <(printf '%s\n' "$branch_diff" | sed '/^$/d' | sort -u) <(printf '%s\n' "$own_files" | sed '/^$/d' | sort -u))"
+status_output="$(git status --porcelain --untracked-files=all)"
+working_tree="$(printf '%s\n' "$status_output" | cut -c4-)"
+changed="$(printf '%s\n%s\n' "$committed" "$working_tree" | sed '/^$/d' | sort -u | grep -Ev "$allowed" || true)"
 if [[ -n "$changed" ]]; then
-  printf 'FAIL these files differ from %s outside the T3 layer. Put a local change in t3-local/patches instead:\n%s\n' "$UPSTREAM_REF" "$changed"
+  printf 'FAIL these files differ from %s outside the T3 layer. Put a local change in t3-local/patches instead, or fetch upstream if they came from a sync:\n%s\n' "$BASE_REF" "$changed"
   exit 1
 fi
-printf 'only T3 layer files differ from %s\n' "$UPSTREAM_REF"
+printf 'only T3 layer files differ from %s\n' "$BASE_REF"
 
 PSTACK_T3_OVERLAY=t3-local node --test scripts/test/*.test.mjs t3-local/test/*.test.mjs

@@ -1,4 +1,5 @@
-pstack for T3 Code (branch t3 of tomaas/pstack, a fork of cursor/plugins)
+pstack for T3 Code (a fork of cursor/plugins)
+https://source.tanstack.com/@tomaas/pstack
 Copyright (c) 2026 Uzair Ansar (T3 Code adaptation)
 
 This fork carries pstack from https://github.com/cursor/plugins/tree/main/pstack,
